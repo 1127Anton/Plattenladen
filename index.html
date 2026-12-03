@@ -141,7 +141,7 @@ code{background:#fff;border:1px solid #d6d0c3;padding:1px 5px;font-size:12.5px;o
   <h3>Draußen</h3>
   <label class="s">Regen<input type="range" id="s_rain" min="0" max="100"><output></output></label>
   <label class="chk"><input type="checkbox" id="s_drop"> Geräusch beim Aufsetzen der Nadel</label>
-  <p class="small" style="margin-top:10px">Version 4 · echte Holztextur, HDRI-Licht, Regal-Modell</p>
+  <p class="small" style="margin-top:10px">Version 5 · echte Holztextur, HDRI-Licht, Regal-Modell</p>
   <p class="small" style="margin-top:10px">Raumhall wirkt auf Knistern, Rauschen und Regen. Spotifys Ton selbst ist im Browser geschützt und lässt sich hier nicht verändern.</p>
   <div class="row"><button id="setClose">Fertig</button></div>
 </div>
@@ -220,7 +220,7 @@ const planks=(base,n,grain)=>(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);cons
     g.fillStyle="rgba(30,15,5,.45)";g.fillRect(0,i*pw,w,1.5);const cut=(rnd()*w)|0;g.fillRect(cut,i*pw,1.5,pw)}};
 const floorM=M({map:tex(512,512,planks("#94653c",8,26),[2.2,3.2]),roughness:.62});
 const TL=new THREE.TextureLoader();
-function cedar(rep,tint,cb){const ld=(f,srgb)=>{const t=TL.load("assets/"+f,cb);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
+function cedar(rep,tint,cb){const ld=(f,srgb)=>{const t=TL.load("assets/"+f,cb,undefined,()=>noteAssetErr(f));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
   return{map:ld("cedar_diff.jpg",true),normalMap:ld("cedar_nor.jpg"),roughnessMap:ld("cedar_rough.jpg"),color:new THREE.Color(tint)}}
 Object.assign(floorM,cedar([6.4,4.6],"#e9d6c2"),{roughness:1});floorM.normalScale=new THREE.Vector2(.6,.6);floorM.needsUpdate=true;
 const pineM=M({map:tex(256,256,planks("#c9a273",4,18)),roughness:.7});
@@ -266,7 +266,7 @@ const sideTex=tex(256,512,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.ad
 const hemi=new THREE.HemisphereLight("#fff3e0","#6b4a2e",.5);scene.add(hemi);
 const sun=new THREE.DirectionalLight("#ffdcae",.75);sun.position.set(-2,4,8);scene.add(sun);
 if(THREE.RGBELoader){new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load("assets/woolshop_1k.hdr",t=>{const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();
-  hemi.intensity=.18;sun.intensity=.55;scene.traverse(o=>{if(o.isMesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.isMeshStandardMaterial)m.envMapIntensity=.75})}})},undefined,()=>{})}
+  hemi.intensity=.18;sun.intensity=.55;scene.traverse(o=>{if(o.isMesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.isMeshStandardMaterial)m.envMapIntensity=.75})}})},undefined,()=>noteAssetErr("HDRI"))}
 const fill=new THREE.DirectionalLight("#d7e4f2",.35);fill.position.set(-8,3,0);scene.add(fill);
 const blackM=M({color:"#1c1c1c",roughness:.45,metalness:.3}),bulbM=new THREE.MeshBasicMaterial({color:"#fff3d6",toneMapped:false});
 function pendant(x,z,y=2.35,int=.7){const top=VC+VR*Math.cos(Math.asin(Math.max(-.99,Math.min(.99,z/VR))));
@@ -333,6 +333,7 @@ const ttHit=box(.5,.25,.42,new THREE.MeshBasicMaterial({visible:false}),0,.1,0,T
 {const hm=M({color:"#1e1e1e",roughness:.5});const band=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,8,24,Math.PI),hm);band.position.set(RX-.22,.57,1.98);band.rotation.y=Math.PI/2;band.rotation.x=-Math.PI/2.4;scene.add(band)}
 
 /* ---------- Plattenregal (Modell) ---------- */
+const assetErr=[];function noteAssetErr(n){assetErr.push(n);const e=$("src");if(e)e.textContent="Grafik-Dateien nicht geladen: "+assetErr.join(", ")+" – bitte neu laden"}
 const RACKS=[{x:RX-.22,z:2.2,ry:0,main:true},{x:RX-.22,z:-2.35,ry:0},{x:RX-.22,z:-.95,ry:0},{x:1.95,z:-RZ+.22,ry:Math.PI/2}];
 if(THREE.GLTFLoader){new THREE.GLTFLoader().load("assets/rack.glb",gl=>{
   const woodTex=cedar([1,1],"#f2dcc4");const wood=M(Object.assign({},woodTex,{roughness:1}));const feet=M({color:"#2a1d14",roughness:.6});const metal=M({color:"#b9b9b9",metalness:1,roughness:.3});
@@ -343,7 +344,7 @@ if(THREE.GLTFLoader){new THREE.GLTFLoader().load("assets/rack.glb",gl=>{
     const n=3*44,im=new THREE.InstancedMesh(spineGeo,M({roughness:.5}),n);let k=0;
     [-.392,0,.392].forEach(bz=>{let z=bz-.175;while(z<bz+.17&&k<n){const t=.005+sr()*.004;d.position.set(.0,-.37+.165,z+t/2);d.rotation.set(0,0,(sr()-.5)*.03);d.scale.set(1,.97+sr()*.03,t/.0065);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.set(SPC[(sr()*SPC.length)|0]));k++;z+=t+.0012+(sr()<.08?.02:0)}});
     im.count=k;g.add(im);if(rk.main)sideboard.visible=false});
-  if(scene.environment)scene.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=.75})},undefined,()=>{})}
+  if(scene.environment)scene.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=.75})},undefined,()=>noteAssetErr("Regal"))}else noteAssetErr("GLTFLoader")
 
 /* ---------- Kisten ---------- */
 const SP=.017,DMAX=.62,PERMAX=Math.floor((DMAX-.13)/SP);

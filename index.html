@@ -497,7 +497,7 @@ stock(SEED);setHint();renderBag();
 requestAnimationFrame(frame);$("loading").remove();
 
 /* ---------- Spotify (Web API + Web Playback SDK) ---------- */
-const CLIENT_ID="";
+const CLIENT_ID="e363f1dd7b424adc8bc19ff2b5b5ea27";
 const REDIR=location.origin+location.pathname.replace(/index\.html$/,"");
 const SCOPES="user-library-read streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state";
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};

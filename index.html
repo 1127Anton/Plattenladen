@@ -146,6 +146,8 @@ code{background:#fff;border:1px solid #d6d0c3;padding:1px 5px;font-size:12.5px;o
 </div>
 
 <script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="RGBELoader.js"></script>
 <script>
 (()=>{
 /* ---------- Daten ---------- */
@@ -216,6 +218,10 @@ const planks=(base,n,grain)=>(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);cons
     for(let k=0;k<grain;k++){g.strokeStyle=`rgba(60,32,12,${rnd()*.12})`;g.lineWidth=1;g.beginPath();const y=i*pw+rnd()*pw;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*5-2.5,w*.7,y+rnd()*5-2.5,w,y);g.stroke()}
     g.fillStyle="rgba(30,15,5,.45)";g.fillRect(0,i*pw,w,1.5);const cut=(rnd()*w)|0;g.fillRect(cut,i*pw,1.5,pw)}};
 const floorM=M({map:tex(512,512,planks("#94653c",8,26),[2.2,3.2]),roughness:.62});
+const TL=new THREE.TextureLoader();
+function cedar(rep,tint,cb){const ld=(f,srgb)=>{const t=TL.load("assets/"+f,cb);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
+  return{map:ld("cedar_diff.jpg",true),normalMap:ld("cedar_nor.jpg"),roughnessMap:ld("cedar_rough.jpg"),color:new THREE.Color(tint)}}
+Object.assign(floorM,cedar([6.4,4.6],"#e9d6c2"),{roughness:1});floorM.normalScale=new THREE.Vector2(.6,.6);floorM.needsUpdate=true;
 const pineM=M({map:tex(256,256,planks("#c9a273",4,18)),roughness:.7});
 const darkM=M({map:tex(256,256,planks("#5c3a22",4,18)),roughness:.7});
 const brickTex=(rep)=>tex(256,256,(g,w,h)=>{g.fillStyle="#d9c7b0";g.fillRect(0,0,w,h);const rows=13,bh=h/rows,bw=w/4;
@@ -256,8 +262,10 @@ const sideTex=tex(256,512,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.ad
 {const d=windowAt(2.25,1.1,RZ-.01,1.0,2.2,Math.PI,streetTex);d.children[0].material=new THREE.MeshBasicMaterial({map:streetTex,toneMapped:false,color:"#e6e6e6"})}
 
 // Licht
-scene.add(new THREE.HemisphereLight("#fff3e0","#6b4a2e",.5));
+const hemi=new THREE.HemisphereLight("#fff3e0","#6b4a2e",.5);scene.add(hemi);
 const sun=new THREE.DirectionalLight("#ffdcae",.75);sun.position.set(-2,4,8);scene.add(sun);
+if(THREE.RGBELoader){new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).load("assets/woolshop_1k.hdr",t=>{const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();
+  hemi.intensity=.18;sun.intensity=.55;scene.traverse(o=>{if(o.isMesh){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.isMeshStandardMaterial)m.envMapIntensity=.75})}})},undefined,()=>{})}
 const fill=new THREE.DirectionalLight("#d7e4f2",.35);fill.position.set(-8,3,0);scene.add(fill);
 const blackM=M({color:"#1c1c1c",roughness:.45,metalness:.3}),bulbM=new THREE.MeshBasicMaterial({color:"#fff3d6",toneMapped:false});
 function pendant(x,z,y=2.35,int=.7){const top=VC+VR*Math.cos(Math.asin(Math.max(-.99,Math.min(.99,z/VR))));
@@ -295,7 +303,7 @@ const BASE_Y=.72;
 box(3.3,BASE_Y,1.36,pineM,0,BASE_Y/2,0);box(3.36,.03,1.42,darkM,0,.015,0);
 box(.86,BASE_Y,3.3,pineM,-RX+.45,BASE_Y/2,-.2);
 // Hörplatz-Ecke (vorne rechts)
-const sideboard=box(.52,.55,1.3,darkM,RX-.28,.275,2.2);
+const sideboard=box(.42,.5,1.2,darkM,RX-.22,.25,2.2);
 const rug=new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.5),M({map:tex(256,192,(g,w,h)=>{g.fillStyle="#8c3b2b";g.fillRect(0,0,w,h);g.strokeStyle="#e6cf9c";g.lineWidth=6;g.strokeRect(10,10,w-20,h-20);g.lineWidth=2;g.strokeRect(22,22,w-44,h-44);for(let i=0;i<6;i++){g.fillStyle=i%2?"#e6cf9c":"#2f4a57";g.beginPath();g.moveTo(w/2,40+i*20);g.lineTo(w/2+50-i*6,h/2);g.lineTo(w/2,h-40-i*20);g.lineTo(w/2-50+i*6,h/2);g.closePath();g.fill()}})}));
 rug.rotation.x=-Math.PI/2;rug.position.set(3.4,.004,2.2);scene.add(rug);
 {const ch=new THREE.Group(),vm=M({color:"#6d4a2b",roughness:.55});ch.position.set(3.05,0,2.7);ch.rotation.y=Math.PI*.62;scene.add(ch);
@@ -306,9 +314,9 @@ rug.rotation.x=-Math.PI/2;rug.position.set(3.4,.004,2.2);scene.add(rug);
  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,1.45),blackM);pole.position.y=.73;g.add(pole);
  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.15,.22,.26,24,1,true),new THREE.MeshStandardMaterial({color:"#efe2c4",emissive:"#ffbf70",emissiveIntensity:.5,side:THREE.DoubleSide}));shade.position.y=1.5;g.add(shade);
  const l=new THREE.PointLight("#ffbd75",.9,4,1.5);l.position.y=1.42;g.add(l)}
-[1.68,2.72].forEach(z=>{box(.3,.44,.26,darkM,RX-.28,.77,z);const cone=new THREE.Mesh(new THREE.CircleGeometry(.08,24),M({color:"#151515"}));cone.position.set(RX-.435,.73,z);cone.rotation.y=-Math.PI/2;scene.add(cone)});
+[1.74,2.66].forEach(z=>{box(.3,.44,.26,darkM,RX-.24,.72,z);const cone=new THREE.Mesh(new THREE.CircleGeometry(.08,24),M({color:"#151515"}));cone.position.set(RX-.395,.68,z);cone.rotation.y=-Math.PI/2;scene.add(cone)});
 // Plattenspieler
-const TT=new THREE.Group();TT.position.set(RX-.3,.55,2.2);TT.rotation.y=-Math.PI/2;scene.add(TT);TT.userData.tt=true;
+const TT=new THREE.Group();TT.position.set(RX-.24,.5,2.2);TT.rotation.y=-Math.PI/2;scene.add(TT);TT.userData.tt=true;
 box(.44,.08,.36,M({map:pineM.map,color:"#e8d2b0"}),0,.04,0,TT);
 const plat=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.02,48),M({color:"#9a9a9a",metalness:.8,roughness:.3}));plat.position.set(-.05,.09,0);TT.add(plat);
 const mat=new THREE.Mesh(new THREE.CylinderGeometry(.148,.148,.004,48),M({color:"#1a1a1a"}));mat.position.set(-.05,.102,0);TT.add(mat);
@@ -321,7 +329,20 @@ box(.025,.012,.04,M({color:"#222"}),0,.015,.27,armPiv);
 const cw=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.03,16),armM);cw.rotation.x=Math.PI/2;cw.position.set(0,.02,-.03);armPiv.add(cw);
 const ttHit=box(.5,.25,.42,new THREE.MeshBasicMaterial({visible:false}),0,.1,0,TT);ttHit.userData.tt=true;
 // Kopfhörer auf dem Sideboard
-{const hm=M({color:"#1e1e1e",roughness:.5});const band=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,8,24,Math.PI),hm);band.position.set(RX-.3,.62,1.62);band.rotation.y=Math.PI/2;band.rotation.x=-Math.PI/2.4;scene.add(band)}
+{const hm=M({color:"#1e1e1e",roughness:.5});const band=new THREE.Mesh(new THREE.TorusGeometry(.09,.012,8,24,Math.PI),hm);band.position.set(RX-.22,.57,1.98);band.rotation.y=Math.PI/2;band.rotation.x=-Math.PI/2.4;scene.add(band)}
+
+/* ---------- Plattenregal (Modell) ---------- */
+const RACKS=[{x:RX-.22,z:2.2,ry:0,main:true},{x:RX-.22,z:-2.35,ry:0},{x:RX-.22,z:-.95,ry:0},{x:1.95,z:-RZ+.22,ry:Math.PI/2}];
+if(THREE.GLTFLoader){new THREE.GLTFLoader().load("assets/rack.glb",gl=>{
+  const woodTex=cedar([1,1],"#f2dcc4");const wood=M(Object.assign({},woodTex,{roughness:1}));const feet=M({color:"#2a1d14",roughness:.6});const metal=M({color:"#b9b9b9",metalness:1,roughness:.3});
+  gl.scene.traverse(o=>{if(o.isMesh){const n=o.material.name;o.material=n==="Wood Feet"?feet:n==="Metal"?metal:wood}});
+  const spineGeo=new THREE.BoxGeometry(.3,.31,.0065),col=new THREE.Color(),d=new THREE.Object3D(),sr=rng(5);
+  const SPC=["#1d3b53","#e8dcc4","#c8452c","#191919","#e0a43a","#2f6f5e","#7d4e9e","#d9d0c1","#5b7c99","#92140c","#f2c57c","#333"];
+  RACKS.forEach(rk=>{const g=new THREE.Group();g.position.set(rk.x,.49,rk.z);g.rotation.y=rk.ry;scene.add(g);g.add(gl.scene.clone());
+    const n=3*44,im=new THREE.InstancedMesh(spineGeo,M({roughness:.5}),n);let k=0;
+    [-.392,0,.392].forEach(bz=>{let z=bz-.175;while(z<bz+.17&&k<n){const t=.005+sr()*.004;d.position.set(.0,-.37+.165,z+t/2);d.rotation.set(0,0,(sr()-.5)*.03);d.scale.set(1,.97+sr()*.03,t/.0065);d.updateMatrix();im.setMatrixAt(k,d.matrix);im.setColorAt(k,col.set(SPC[(sr()*SPC.length)|0]));k++;z+=t+.0012+(sr()<.08?.02:0)}});
+    im.count=k;g.add(im);if(rk.main)sideboard.visible=false});
+  if(scene.environment)scene.traverse(o=>{if(o.isMesh&&o.material.isMeshStandardMaterial)o.material.envMapIntensity=.75})},undefined,()=>{})}
 
 /* ---------- Kisten ---------- */
 const SP=.017,DMAX=.62,PERMAX=Math.floor((DMAX-.13)/SP);
@@ -443,7 +464,7 @@ $("bagBtn").onclick=()=>{$("bag").hidden=!$("bag").hidden};
 /* ---------- Plattenspieler ---------- */
 let sel=null,playing=null,spin=0,armA=0,armTarget=0;
 function enterListen(){if(mode!=="walk")return;mode="listen";arrows.visible=false;
-  const pos=new THREE.Vector3(3.55,1.22,2.2),at=new THREE.Vector3(4.2,.6,2.2);lookTarget(pos,at);
+  const pos=new THREE.Vector3(3.5,1.15,2.2),at=new THREE.Vector3(4.2,.55,2.2);lookTarget(pos,at);
   $("listen").hidden=false;$("bag").hidden=true;renderListen();setHint()}
 function leaveListen(){$("listen").hidden=true;mode="walk";walkTarget();busy=.6;setHint()}
 $("lsClose").onclick=leaveListen;
